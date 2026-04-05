@@ -191,6 +191,10 @@ bool process_record_wls(uint16_t keycode, keyrecord_t *record) {
 }
 #endif
 
+#ifdef WIRELESS_ENABLE
+static bool show_battery = false;
+#endif
+
 bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
 
     if (process_record_user(keycode, record) != true) {
@@ -201,14 +205,14 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
     if (process_record_wls(keycode, record) != true) {
         return false;
     }
+
+    if (keycode == KC_BAT) {
+        show_battery = record->event.pressed;
+        return false;
+    }
 #endif
 
-    switch (keycode) {
-        default:
-            return true;
-    }
-
-    return false;
+    return true;
 }
 
 #ifdef RGB_MATRIX_ENABLE
@@ -317,19 +321,45 @@ void rgb_matrix_wls_indicator(void) {
 
 bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) {
 
-    if (rgb_matrix_indicators_advanced_user(led_min, led_max) != true) {
-        return false;
-    }
+    bool continue_user_indicators = rgb_matrix_indicators_advanced_user(led_min, led_max);
 
-    if (host_keyboard_led_state().caps_lock) {
-        rgb_matrix_set_color(64, 0x77, 0x77, 0x77);
+    if (continue_user_indicators) {
+        if (host_keyboard_led_state().caps_lock) {
+            rgb_matrix_set_color(64, 0x77, 0x77, 0x77);
+        }
+
+#    ifdef WIRELESS_ENABLE
+        rgb_matrix_wls_indicator();
+#    endif
     }
 
 #    ifdef WIRELESS_ENABLE
-    rgb_matrix_wls_indicator();
+    // Battery bar on F1-F10 (LEDs 1-10) while KC_BAT is held.
+    if (show_battery) {
+        uint8_t bat      = *md_getp_bat();
+        uint8_t segments = (bat + 9) / 10;
+        if (segments > 10) segments = 10;
+
+        for (uint8_t i = 0; i < 10; i++) {
+            uint8_t led = i + 1;
+            if (led < led_min || led >= led_max) continue;
+
+            if (i < segments) {
+                if (bat > 60) {
+                    rgb_matrix_set_color(led, 0x00, 0x77, 0x00);
+                } else if (bat > 20) {
+                    rgb_matrix_set_color(led, 0x77, 0x77, 0x00);
+                } else {
+                    rgb_matrix_set_color(led, 0x77, 0x00, 0x00);
+                }
+            } else {
+                rgb_matrix_set_color(led, 0x00, 0x00, 0x00);
+            }
+        }
+    }
 #    endif
 
-    return true;
+    return continue_user_indicators;
 }
 
 
