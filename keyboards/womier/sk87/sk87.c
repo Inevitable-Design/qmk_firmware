@@ -193,6 +193,12 @@ bool process_record_wls(uint16_t keycode, keyrecord_t *record) {
 
 #ifdef WIRELESS_ENABLE
 static bool show_battery = false;
+
+// No deep sleep on USB: the wake path doesn't restart the USB driver,
+// so the board would stay dead after the host resumes.
+bool lpwr_is_allow_timeout_hook(void) {
+    return wireless_get_current_devs() != DEVS_USB;
+}
 #endif
 
 bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
@@ -480,11 +486,7 @@ void wireless_send_nkro(report_nkro_t *report) {
         memset(&temp_report_keyboard, 0, sizeof(temp_report_keyboard));
     }
 #endif
-    void wireless_task(void);
-    bool smsg_is_busy(void);
-    while(smsg_is_busy()) {
-        wireless_task();
-    }
+    // No wait needed: smsg_push keeps keyboard and NKRO reports in order.
     extern host_driver_t wireless_driver;
     wireless_driver.send_keyboard(&temp_report_keyboard);
     md_send_nkro(wls_report_nkro);
