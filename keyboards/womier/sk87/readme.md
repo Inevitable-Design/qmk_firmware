@@ -40,7 +40,14 @@ Enter the bootloader in 2 ways:
 | Fn + Left / Right | Effect speed down / up |
 | Fn + U / I | Saturation down / up |
 | Fn + Delete | Hue up |
+| Fn + S | Start or stop Snake |
 
 The battery bar is green above 60%, yellow above 20% and red below that. It is only accurate on wireless.
 
 Mouse keys are disabled. For how the port works, see [NOTES.md](NOTES.md).
+
+## Snake
+
+Fn + S starts Snake on a 14 × 4 grid that runs from the number row to the shift row. Arrow keys steer and Esc quits; after a game over, any other key restarts. Apart from modifiers, keys don't reach the PC while you play. Your lighting effect comes back when you quit.
+
+Pause SignalRGB before playing; its stream paints over the game.

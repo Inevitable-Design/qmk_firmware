@@ -34,9 +34,18 @@ The Womier board files were written for an older QMK. These changes make them bu
 
 Holding `KC_BAT` (Fn + Space) draws the level from `md_getp_bat()` as a 10-segment bar on LEDs 1–10 (F1–F10), rounding up. It is drawn even when a keymap's `rgb_matrix_indicators_advanced_user()` returns false. The level is only polled on wireless, so on USB the bar can be out of date.
 
+## Snake
+
+`KC_SNAKE` (Fn + S) toggles the game. The code is in `sk87.c`.
+
+- **Grid**: 14 × 4 cells from the number row to the shift row. LED order changes direction on each row, so `snake_grid` maps cells to LED indices by hand. `-1` marks a wall cell that pads the shift row.
+- **Input**: while playing, `snake_process_record()` swallows every key except modifiers and layer keys, so Fn + S still works.
+- **Timing**: the game steps inside the indicator callback every 180 ms, speeding up to 80 ms as the snake grows (40 segments max).
+- **Lighting**: on start it saves the RGB matrix mode, HSV, speed and on/off state, then switches to solid black; on exit it restores them. A restart after a game over skips the save, so the saved state isn't overwritten.
+
 ## Known issues
 
 - Use USB for VIA and SignalRGB. VIA can't work over 2.4 GHz or Bluetooth: the wireless host driver has no `send_raw_hid`, so its replies are dropped.
-- `sk87.json` lists Womier's five custom keycodes in a different order from the firmware and has no `KC_BAT`, so VIA shows the wrong names for those keys.
-- A running SignalRGB stream can paint over the battery bar.
+- `sk87.json` lists Womier's five custom keycodes in a different order from the firmware and has no `KC_BAT` or `KC_SNAKE`, so VIA shows the wrong names for those keys.
+- A running SignalRGB stream can paint over the battery bar and the Snake game.
 - QMK warns that `force_nkro` is deprecated in favor of `NKRO_DEFAULT_ON`. The build is unaffected.
