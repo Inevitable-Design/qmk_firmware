@@ -1,0 +1,100 @@
+name: Build SK87 firmware
+
+on:
+  push:
+    branches:
+      - master
+      - sk87-snake-game
+    paths:
+      - 'keyboards/womier/sk87/**'
+      - 'keyboards/womier/common/**'
+      - 'modules/signalrgb'
+      - 'BUILD.md'
+      - '.github/workflows/build-sk87.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/qmk/qmk_cli
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Mark workspace as a safe git directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Compile firmware
+        run: |
+          export QMK_HOME="$GITHUB_WORKSPACE"
+          qmk compile -kb womier/sk87 -km default
+
+      - name: Stage release assets
+        id: stage
+        run: |
+          BRANCH="${GITHUB_REF_NAME}"
+          SHORT_SHA=$(printf '%.7s' "${GITHUB_SHA}")
+          if [ "$BRANCH" = "master" ]; then
+            NAME="womier-sk87"
+            TITLE="Womier SK87 firmware (latest)"
+            IS_LATEST="true"
+          else
+            NAME="womier-sk87-snake-game"
+            TITLE="Womier SK87 firmware, Snake game (latest)"
+            IS_LATEST="false"
+          fi
+          mkdir -p release
+          cp .build/womier_sk87_default.hex "release/${NAME}.hex"
+          cp keyboards/womier/sk87/signalrgb-plugin/WomierSK87.js release/WomierSK87.js
+          cp BUILD.md release/BUILD.md
+          cp keyboards/womier/sk87/signalrgb-plugin/README.md release/SignalRGB-plugin-README.md
+          # Bundle everything into a single zip for one-click download.
+          apk add --no-cache zip 2>/dev/null || apt-get install -y zip 2>/dev/null || true
+          (cd release && zip -j "${NAME}-bundle.zip" \
+             "${NAME}.hex" WomierSK87.js BUILD.md SignalRGB-plugin-README.md)
+          ls -la release/
+          {
+            echo "branch=${BRANCH}"
+            echo "name=${NAME}"
+            echo "title=${TITLE}"
+            echo "is_latest=${IS_LATEST}"
+            echo "short_sha=${SHORT_SHA}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.stage.outputs.name }}-firmware
+          path: release/
+          retention-days: 90
+
+      - name: Move rolling tag to this commit
+        run: |
+          git tag -f "latest-${GITHUB_REF_NAME}"
+          git push -f origin "refs/tags/latest-${GITHUB_REF_NAME}"
+
+      - name: Publish rolling release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-${{ steps.stage.outputs.branch }}
+          name: ${{ steps.stage.outputs.title }}
+          body: |
+            Womier SK87 firmware built from `${{ steps.stage.outputs.branch }}` at `${{ steps.stage.outputs.short_sha }}`.
+
+            Get `${{ steps.stage.outputs.name }}-bundle.zip` for everything (firmware, SignalRGB plugin, build guide), or just `${{ steps.stage.outputs.name }}.hex` to flash. Flashing steps are in the [readme](https://github.com/${{ github.repository }}/blob/${{ steps.stage.outputs.branch }}/readme.md#flash). After flashing, press Fn + Esc once.
+          files: |
+            release/${{ steps.stage.outputs.name }}-bundle.zip
+            release/${{ steps.stage.outputs.name }}.hex
+            release/WomierSK87.js
+            release/BUILD.md
+            release/SignalRGB-plugin-README.md
+          make_latest: ${{ steps.stage.outputs.is_latest }}
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
