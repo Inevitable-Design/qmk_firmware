@@ -13,12 +13,34 @@ Make example for this keyboard (after setting up your build environment):
 Flashing example for this keyboard:
 
     make womier/sk87:default:flash
-    
+
 See the [build environment setup](https://docs.qmk.fm/#/getting_started_build_tools) and the [make instructions](https://docs.qmk.fm/#/getting_started_make_guide) for more information. Brand new to QMK? Start with our [Complete Newbs Guide](https://docs.qmk.fm/#/newbs).
 
 ## Bootloader
 
 Enter the bootloader in 2 ways:
 
-* **Bootmagic reset**: Hold down the Hold down the top left key (commonly programmed as *Esc*) and plug in the keyboard
+* **Bootmagic reset**: Hold down the top left key (commonly programmed as *Esc*) and plug in the keyboard
 * **Keycode in layout**: Press the key mapped to `QK_BOOT` if it is available
+
+## Fn layer
+
+| Keys | Action |
+|------|--------|
+| Fn + Q / W / E | Bluetooth device 1 / 2 / 3 (hold 3 s to pair) |
+| Fn + R | 2.4 GHz dongle (hold 3 s to pair) |
+| Fn + T | USB |
+| Fn + Space | Hold to show the battery level on F1–F10 |
+| Fn + Tab | Switch between the Windows and Mac layouts |
+| Fn + Esc | Clear the EEPROM |
+| Fn + Win | Lock the Windows key (Windows layout) |
+| Fn + F1–F12 | Media and app keys on Windows, plain F1–F12 on Mac |
+| Fn + Backspace / Insert | Lighting on or off / next effect |
+| Fn + Up / Down | Brightness up / down |
+| Fn + Left / Right | Effect speed down / up |
+| Fn + U / I | Saturation down / up |
+| Fn + Delete | Hue up |
+
+The battery bar is green above 60%, yellow above 20% and red below that. It is only accurate on wireless.
+
+Mouse keys are disabled. For how the port works, see [NOTES.md](NOTES.md).
